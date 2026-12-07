@@ -38,9 +38,9 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-/* All text */
-html, body, [class*="css"], p, label, span {
-    color: #173d2b !important;
+/* General text */
+html, body, p, label, span {
+    color: #173d2b;
 }
 
 /* Headings */
@@ -55,7 +55,6 @@ h1, h2, h3, h4 {
     padding: 38px 25px;
     border-radius: 22px;
     text-align: center;
-    color: white !important;
     margin-bottom: 35px;
 }
 
@@ -78,7 +77,7 @@ h1, h2, h3, h4 {
     margin-bottom: 8px;
 }
 
-/* Cards */
+/* Result cards */
 .result-card {
     background: white;
     border: 1px solid #d8e9dc;
@@ -125,6 +124,17 @@ h1, h2, h3, h4 {
     color: #ffffff !important;
 }
 
+/* Uploaded file card */
+[data-testid="stFileUploaderFile"] {
+    background: #eaf5ed !important;
+    border: 1px solid #b7dcc2 !important;
+    border-radius: 10px !important;
+}
+
+[data-testid="stFileUploaderFile"] * {
+    color: #145a32 !important;
+}
+
 /* Camera and radio options */
 [data-testid="stRadio"] label {
     color: #173d2b !important;
@@ -139,7 +149,6 @@ h1, h2, h3, h4 {
     border-radius: 10px !important;
     padding: 12px 22px !important;
     font-weight: 700 !important;
-    width: 100%;
 }
 
 .stButton > button:hover {
@@ -147,9 +156,43 @@ h1, h2, h3, h4 {
     color: white !important;
 }
 
-/* Image */
+/* Images */
 [data-testid="stImage"] img {
     border-radius: 14px;
+}
+
+/* Result messages */
+.result-message {
+    padding: 18px 20px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 18px 0;
+}
+
+.message-success {
+    background-color: #d1fae5;
+    color: #064e3b !important;
+    border: 1px solid #16a34a;
+}
+
+.message-warning {
+    background-color: #fef3c7;
+    color: #78350f !important;
+    border: 1px solid #d97706;
+}
+
+.message-info {
+    background-color: #dbeafe;
+    color: #1e40af !important;
+    border: 1px solid #3b82f6;
+}
+
+.message-error {
+    background-color: #fee2e2;
+    color: #7f1d1d !important;
+    border: 1px solid #dc2626;
 }
 
 /* Footer */
@@ -177,11 +220,12 @@ footer {
 # 3. ROBOFLOW CONFIGURATION
 # =====================================================
 
-API_KEY = (
-    st.secrets.get("ROBOFLOW_API_KEY", "")
-    if hasattr(st, "secrets")
-    else ""
-) or os.getenv("ROBOFLOW_API_KEY", "")
+try:
+    API_KEY = st.secrets.get("ROBOFLOW_API_KEY", "")
+except Exception:
+    API_KEY = ""
+
+API_KEY = API_KEY or os.getenv("ROBOFLOW_API_KEY", "")
 
 WORKSPACE = "divyas-workspace-it8hv"
 WORKFLOW_ID = "microsieve-photo-screening-1796553530628"
@@ -200,11 +244,15 @@ if "result" not in st.session_state:
 if "sample_image" not in st.session_state:
     st.session_state.sample_image = None
 
+if "analysis_error" not in st.session_state:
+    st.session_state.analysis_error = None
+
 
 def reset_app():
     st.session_state.analysed = False
     st.session_state.result = None
     st.session_state.sample_image = None
+    st.session_state.analysis_error = None
     st.rerun()
 
 
@@ -217,7 +265,7 @@ def analyse_image(image_bytes):
     if not API_KEY:
         raise ValueError(
             "Roboflow API key is missing. "
-            "Set ROBOFLOW_API_KEY before running the app."
+            "Please configure ROBOFLOW_API_KEY in Streamlit secrets."
         )
 
     client = InferenceHTTPClient(
@@ -229,7 +277,6 @@ def analyse_image(image_bytes):
         )
     )
 
-    # Save uploaded/captured image temporarily
     with tempfile.NamedTemporaryFile(
         suffix=".jpg",
         delete=False
@@ -243,7 +290,8 @@ def analyse_image(image_bytes):
             workflow_id=WORKFLOW_ID,
             images={
                 "image": image_path
-            }
+            },
+            use_cache=False
         )
 
         return result
@@ -259,20 +307,17 @@ def analyse_image(image_bytes):
 
 def extract_result(data):
 
-    # Handle workflow output list
     if isinstance(data, list):
         for entry in data:
             found = extract_result(entry)
             if found is not None:
                 return found
 
-    # Handle dictionary
     if isinstance(data, dict):
 
         if "sample_class" in data:
             return data
 
-        # Search nested output
         for value in data.values():
             if isinstance(value, (dict, list)):
                 found = extract_result(value)
@@ -343,36 +388,68 @@ if not st.session_state.analysed:
         st.image(
             uploaded_image,
             caption="Selected sieve sample",
-            use_container_width=True
+            width="stretch"
         )
 
         if st.button("🔍 Analyse Sample", type="primary"):
 
-            with st.spinner("MICROSIEVE is analysing your sample..."):
+            try:
+                image_bytes = uploaded_image.getvalue()
 
-                try:
-                    image_bytes = uploaded_image.getvalue()
-
+                with st.spinner(
+                    "MICROSIEVE AI is analysing your sample..."
+                ):
                     raw_result = analyse_image(image_bytes)
 
-                    item = extract_result(raw_result)
+                item = extract_result(raw_result)
 
-                    if item is None:
-                        st.error(
-                            "Could not find the expected sample_class "
-                            "in the Roboflow response."
-                        )
-                        with st.expander("View raw workflow response"):
-                            st.json(raw_result)
+                if item is None:
+                    raise ValueError(
+                        "Could not find sample_class in the Roboflow response."
+                    )
 
-                    else:
-                        st.session_state.result = item
-                        st.session_state.sample_image = image_bytes
-                        st.session_state.analysed = True
-                        st.rerun()
+                sample_class = str(
+                    item.get("sample_class", "RETAKE")
+                ).upper()
 
-                except Exception as error:
-                    st.error(f"Analysis failed: {error}")
+                confidence = float(
+                    item.get("confidence_percent", 0) or 0
+                )
+
+                workflow_count = int(
+                    float(item.get("plastic_piece_count", 0) or 0)
+                )
+
+                plastic_count = (
+                    workflow_count
+                    if sample_class == "PLASTIC"
+                    else 0
+                )
+
+                st.session_state.result = {
+                    "sample_class": sample_class,
+                    "confidence": confidence,
+                    "plastic_count": plastic_count
+                }
+
+                st.session_state.sample_image = image_bytes
+                st.session_state.analysed = True
+                st.session_state.analysis_error = None
+
+                st.rerun()
+
+            except Exception as error:
+                st.session_state.analysis_error = str(error)
+
+    if st.session_state.analysis_error:
+        st.markdown(
+            f"""
+            <div class="result-message message-error">
+                Analysis failed: {st.session_state.analysis_error}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
 
 # =====================================================
@@ -381,19 +458,11 @@ if not st.session_state.analysed:
 
 if st.session_state.analysed:
 
-    item = st.session_state.result
+    data = st.session_state.result
 
-    sample_class = str(
-        item.get("sample_class", "UNKNOWN")
-    ).upper()
-
-    plastic_count = int(
-        item.get("plastic_piece_count", 0) or 0
-    )
-
-    confidence = float(
-        item.get("confidence_percent", 0) or 0
-    )
+    sample_class = data["sample_class"]
+    confidence = data["confidence"]
+    plastic_count = data["plastic_count"]
 
     st.divider()
 
@@ -406,7 +475,7 @@ if st.session_state.analysed:
     st.image(
         st.session_state.sample_image,
         caption="Analysed sieve sample",
-        use_container_width=True
+        width="stretch"
     )
 
     # Result cards
@@ -436,43 +505,50 @@ if st.session_state.analysed:
         </div>
         """, unsafe_allow_html=True)
 
-    # Result message
-    st.write("")
-
+    # Readable result message
     if sample_class == "PLASTIC":
 
-        st.success(
+        message = (
             f"Plastic material detected! "
             f"MICROSIEVE counted {plastic_count} pieces."
         )
+        message_class = "message-success"
 
     elif sample_class == "EMPTY":
 
-        st.info(
-            "The sieve appears empty. No plastic pieces detected."
-        )
+        message = "The sieve appears empty. No plastic pieces detected."
+        message_class = "message-info"
 
     elif sample_class == "RETAKE":
 
-        st.warning(
-            "Please retake the photo. Ensure the sieve is clearly visible "
-            "and has sufficient lighting."
+        message = (
+            "Please retake the photo. Ensure the sieve is clearly "
+            "visible and has sufficient lighting."
         )
+        message_class = "message-warning"
+
+    elif sample_class == "NON-PLASTIC":
+
+        message = "Non-plastic material detected."
+        message_class = "message-info"
 
     else:
 
-        st.info(
-            "No plastic pieces were identified in this sample."
-        )
+        message = "The sample could not be classified. Please try again."
+        message_class = "message-warning"
 
-    st.write("")
+    st.markdown(
+        f"""
+        <div class="result-message {message_class}">
+            {message}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     # Test another sample
     if st.button("🔄 Test Another Sample", type="primary"):
         reset_app()
-
-    with st.expander("View workflow details"):
-        st.json(item)
 
 
 # =====================================================
