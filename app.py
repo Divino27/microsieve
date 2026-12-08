@@ -1,6 +1,7 @@
 
 import os
 import tempfile
+import requests
 
 import streamlit as st
 from inference_sdk import InferenceHTTPClient, InferenceConfiguration
@@ -232,6 +233,41 @@ WORKFLOW_ID = "microsieve-photo-screening-1796553530628"
 
 
 # =====================================================
+# 3A. SUPABASE CONFIGURATION AND RESULT SENDER
+# =====================================================
+
+try:
+    SUPABASE_URL = st.secrets.get("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_KEY = st.secrets.get("SUPABASE_ANON_KEY", "")
+except Exception:
+    SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+    SUPABASE_KEY = os.getenv("SUPABASE_ANON_KEY", "")
+
+
+def send_result_to_supabase(plastic_count, sample_class):
+    """Send one completed Roboflow result to the MICROSIEVE table."""
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise ValueError("Supabase URL or publishable/anon key is missing in Streamlit Secrets.")
+
+    endpoint = f"{SUPABASE_URL}/rest/v1/microsieve_results"
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal",
+    }
+    payload = {
+        "plastic_count": int(plastic_count),
+        "status": str(sample_class),
+    }
+
+    response = requests.post(
+        endpoint, headers=headers, json=payload, timeout=15
+    )
+    response.raise_for_status()
+
+
+# =====================================================
 # 4. SESSION STATE
 # =====================================================
 
@@ -426,10 +462,20 @@ if not st.session_state.analysed:
                     else 0
                 )
 
+                # Send this scan result to Supabase for the ESP32 to read.
+                # RETAKE is also recorded with count 0, but the ESP32 should not
+                # move the servo for RETAKE.
+                supabase_sync_error = None
+                try:
+                    send_result_to_supabase(plastic_count, sample_class)
+                except Exception as sync_error:
+                    supabase_sync_error = str(sync_error)
+
                 st.session_state.result = {
                     "sample_class": sample_class,
                     "confidence": confidence,
-                    "plastic_count": plastic_count
+                    "plastic_count": plastic_count,
+                    "supabase_sync_error": supabase_sync_error
                 }
 
                 st.session_state.sample_image = image_bytes
@@ -545,6 +591,14 @@ if st.session_state.analysed:
         """,
         unsafe_allow_html=True
     )
+
+    if data.get("supabase_sync_error"):
+        st.warning(
+            "AI analysis completed, but the result could not be sent to the ESP32 bridge. "
+            f"Supabase error: {data['supabase_sync_error']}"
+        )
+    else:
+        st.success("Scan result sent to the MICROSIEVE display bridge.")
 
     # Test another sample
     if st.button("🔄 Test Another Sample", type="primary"):
