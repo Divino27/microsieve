@@ -250,9 +250,11 @@ def send_result_to_supabase(plastic_count, sample_class):
         raise ValueError("Supabase URL or publishable/anon key is missing in Streamlit Secrets.")
 
     endpoint = f"{SUPABASE_URL}/rest/v1/microsieve_results"
+    # Supabase Publishable keys (sb_publishable_...) are API keys,
+    # not JWTs. Send them in the apikey header; do not use them as
+    # an Authorization Bearer token.
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
         "Prefer": "return=minimal",
     }
@@ -264,7 +266,13 @@ def send_result_to_supabase(plastic_count, sample_class):
     response = requests.post(
         endpoint, headers=headers, json=payload, timeout=15
     )
-    response.raise_for_status()
+    if not response.ok:
+        # Include Supabase's response body in the Streamlit error so the
+        # exact cause (key, table, schema, or RLS policy) can be diagnosed.
+        details = response.text[:1000]
+        raise RuntimeError(
+            f"Supabase returned HTTP {response.status_code}: {details}"
+        )
 
 
 # =====================================================
