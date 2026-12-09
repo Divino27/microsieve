@@ -25,194 +25,127 @@ st.set_page_config(
 
 st.markdown("""
 <style>
-
-/* Main page */
-.stApp {
-    background-color: #f3f8f4;
-    color: #173d2b;
+/* MICROSIEVE bright, high-contrast theme */
+:root { color-scheme: light; }
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background: #f7faf8 !important;
+    color: #172b22 !important;
 }
-
-/* Main content width */
+[data-testid="stHeader"] { background: #f7faf8 !important; }
 .block-container {
-    max-width: 1150px;
-    padding-top: 2rem;
+    max-width: 1120px;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
 }
-
-/* General text */
-html, body, p, label, span {
-    color: #173d2b;
+/* Force readable text throughout Streamlit widgets */
+html, body, [data-testid="stMarkdownContainer"],
+p, label, li, small, [data-testid="stCaptionContainer"] {
+    color: #172b22 !important;
 }
-
-/* Headings */
-h1, h2, h3, h4 {
+h1, h2, h3, h4, h5 {
     color: #145c38 !important;
     font-weight: 800 !important;
 }
-
-/* Header */
 .hero {
-    background: linear-gradient(120deg, #105536, #21965c);
-    padding: 38px 25px;
-    border-radius: 22px;
+    background: linear-gradient(120deg, #176b43 0%, #2e9b63 100%);
+    padding: 34px 24px;
+    border-radius: 20px;
     text-align: center;
-    margin-bottom: 35px;
+    margin-bottom: 28px;
+    box-shadow: 0 8px 24px rgba(20, 80, 45, .12);
 }
-
-.hero h1 {
-    color: white !important;
-    font-size: 42px;
-    margin-bottom: 8px;
-}
-
-.hero p {
-    color: white !important;
-    font-size: 18px;
-}
-
-/* Section heading */
+.hero h1 { color: #ffffff !important; font-size: 42px; margin: 0 0 8px 0; }
+.hero p { color: #ffffff !important; font-size: 17px; margin: 5px 0; }
 .section-heading {
     color: #145c38 !important;
     font-size: 25px;
     font-weight: 800;
-    margin-bottom: 8px;
+    margin: 12px 0 8px;
 }
-
-/* Result cards */
 .result-card {
-    background: white;
-    border: 1px solid #d8e9dc;
-    border-radius: 16px;
-    padding: 22px;
-    text-align: center;
-    box-shadow: 0 3px 12px rgba(20, 80, 45, 0.07);
-    min-height: 135px;
-}
-
-.result-number {
-    font-size: 38px;
-    font-weight: 800;
-    color: #13834b !important;
-}
-
-.result-label {
-    font-size: 15px;
-    font-weight: 700;
-    color: #315c42 !important;
-}
-
-/* File uploader */
-[data-testid="stFileUploader"] {
-    background: white !important;
-    border: 2px dashed #159653 !important;
-    border-radius: 14px !important;
-    padding: 15px !important;
-}
-
-[data-testid="stFileUploader"] section {
     background: #ffffff !important;
+    border: 1px solid #cfe4d5;
+    border-radius: 16px;
+    padding: 20px 12px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(20, 80, 45, .06);
+    min-height: 130px;
+    overflow-wrap: anywhere;
 }
-
+.result-number {
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 800;
+    color: #087443 !important;
+    margin-top: 8px;
+}
+.result-label { font-size: 14px; font-weight: 800; color: #355b45 !important; }
+/* Camera and uploader panels */
+[data-testid="stFileUploader"], [data-testid="stCameraInput"] {
+    background: #ffffff !important;
+    border: 1px solid #cfe4d5 !important;
+    border-radius: 14px !important;
+    padding: 12px !important;
+}
+[data-testid="stFileUploader"] section,
+[data-testid="stFileUploaderDropzone"] {
+    background: #ffffff !important;
+    border-color: #80bd96 !important;
+}
+[data-testid="stFileUploader"] *, [data-testid="stCameraInput"] * {
+    color: #172b22 !important;
+}
 [data-testid="stFileUploader"] button {
-    background: #16834b !important;
+    background: #167647 !important;
     color: #ffffff !important;
-    border: none !important;
+    border: 0 !important;
     border-radius: 9px !important;
     font-weight: 700 !important;
 }
-
-[data-testid="stFileUploader"] button * {
+[data-testid="stFileUploader"] button * { color: #ffffff !important; }
+[data-testid="stFileUploaderFile"] {
+    background: #edf7f0 !important;
+    border: 1px solid #c5e2ce !important;
+    border-radius: 10px !important;
+}
+[data-testid="stFileUploaderFile"] * { color: #174b30 !important; }
+[data-testid="stRadio"] label, [data-testid="stRadio"] p {
+    color: #172b22 !important;
+    font-weight: 650 !important;
+}
+/* Buttons */
+.stButton > button, [data-testid="stFormSubmitButton"] button {
+    background: #167647 !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    padding: 11px 20px !important;
+    font-weight: 750 !important;
+}
+.stButton > button:hover, [data-testid="stFormSubmitButton"] button:hover {
+    background: #105b35 !important;
     color: #ffffff !important;
 }
-
-/* Uploaded file card */
-[data-testid="stFileUploaderFile"] {
-    background: #eaf5ed !important;
-    border: 1px solid #b7dcc2 !important;
-    border-radius: 10px !important;
+.stButton > button p { color: #ffffff !important; }
+/* Input text and select controls */
+input, textarea, [data-baseweb="select"] > div {
+    background: #ffffff !important;
+    color: #172b22 !important;
 }
-
-[data-testid="stFileUploaderFile"] * {
-    color: #145a32 !important;
-}
-
-/* Camera and radio options */
-[data-testid="stRadio"] label {
-    color: #173d2b !important;
-    font-weight: 600 !important;
-}
-
-/* Buttons */
-.stButton > button {
-    background: #16834b !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
-    padding: 12px 22px !important;
-    font-weight: 700 !important;
-}
-
-.stButton > button:hover {
-    background: #105b35 !important;
-    color: white !important;
-}
-
-/* Images */
-[data-testid="stImage"] img {
-    border-radius: 14px;
-}
-
-/* Result messages */
+[data-testid="stImage"] img { border-radius: 14px; }
 .result-message {
-    padding: 18px 20px;
+    padding: 16px 18px;
     border-radius: 12px;
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
     line-height: 1.5;
-    margin: 18px 0;
+    margin: 16px 0;
 }
-
-.message-success {
-    background-color: #d1fae5;
-    color: #064e3b !important;
-    border: 1px solid #16a34a;
-}
-
-.message-warning {
-    background-color: #fef3c7;
-    color: #78350f !important;
-    border: 1px solid #d97706;
-}
-
-.message-info {
-    background-color: #dbeafe;
-    color: #1e40af !important;
-    border: 1px solid #3b82f6;
-}
-
-.message-error {
-    background-color: #fee2e2;
-    color: #7f1d1d !important;
-    border: 1px solid #dc2626;
-}
-
-/* Footer */
-.footer {
-    text-align: center;
-    color: #557563 !important;
-    padding: 25px 0 5px;
-    font-size: 14px;
-}
-
-/* Hide Streamlit branding */
-#MainMenu {
-    visibility: hidden;
-}
-
-footer {
-    visibility: hidden;
-}
-
+.message-success { background: #e1f5e8; color: #14532d !important; border: 1px solid #54a875; }
+.message-warning { background: #fff6db; color: #754c00 !important; border: 1px solid #d9a52e; }
+.message-info { background: #e8f2ff; color: #17447b !important; border: 1px solid #79a9df; }
+.message-error { background: #ffebeb; color: #842323 !important; border: 1px solid #dc7777; }
+.footer { text-align: center; color: #496b57 !important; padding: 24px 0 5px; font-size: 14px; }
+#MainMenu, footer { visibility: hidden; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -379,7 +312,7 @@ st.markdown("""
 <div class="hero">
     <h1>♻️ MICROSIEVE</h1>
     <p><b>Smart Soil Screening & Plastic Detection System</b></p>
-    <p>Detect. Identify. Count. Protect our environment.</p>
+    <p>AI-powered soil screening and plastic detection</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -394,8 +327,7 @@ st.markdown(
 )
 
 st.write(
-    "Place the material retained on your sieve under good lighting. "
-    "Capture a photo or upload an existing image."
+    "Place one sample in good lighting. Capture a photo or upload an image for AI analysis."
 )
 
 
