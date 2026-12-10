@@ -1,9 +1,20 @@
 import os
 import tempfile
 import requests
+import base64
+from io import BytesIO
+from pathlib import Path
 
 import streamlit as st
+import streamlit.components.v1 as components
 from inference_sdk import InferenceHTTPClient, InferenceConfiguration
+
+
+# Custom camera component: supports front/rear camera selection on tablets.
+microsieve_camera = components.declare_component(
+    "microsieve_camera",
+    path=str(Path(__file__).parent / "camera_component")
+)
 
 
 # =====================================================
@@ -346,9 +357,17 @@ if not st.session_state.analysed:
 
     if image_source == "📷 Camera":
 
-        uploaded_image = st.camera_input(
-            "Capture your sieve sample"
-        )
+        st.caption("Allow camera access when your browser asks. The rear camera starts first.")
+        camera_result = microsieve_camera(key="microsieve_camera")
+
+        if isinstance(camera_result, dict) and camera_result.get("image"):
+            try:
+                data_url = camera_result["image"]
+                encoded_image = data_url.split(",", 1)[1]
+                camera_bytes = base64.b64decode(encoded_image)
+                uploaded_image = BytesIO(camera_bytes)
+            except Exception:
+                st.error("The photo could not be read. Please capture it again.")
 
     else:
 
